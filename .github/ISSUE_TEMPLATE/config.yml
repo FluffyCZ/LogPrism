@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation & Usage Guide
+    url: https://github.com/FluffyCZ/LogPrism#readme
+    about: Read installation instructions, shortcuts, settings, and supported log formats.
+  - name: Contributing Guide
+    url: https://github.com/FluffyCZ/LogPrism/blob/main/CONTRIBUTING.md
+    about: Learn how to set up LogPrism locally and add new log parsers with test fixtures.

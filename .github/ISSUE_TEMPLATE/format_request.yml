@@ -1,0 +1,55 @@
+name: Log Format Support Request
+description: Request built-in parsing support for a new log format (e.g., Nginx, Kubernetes, Spring Boot, Unity).
+title: '[Format]: '
+labels: ['enhancement', 'parser']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Want LogPrism to parse a new log format cleanly out of the box? Share a few anonymized sample lines below so we can build a deterministic parser and fixture test.
+
+  - type: input
+    id: format-name
+    attributes:
+      label: Log format / tool name
+      description: Name of the runtime, framework, server, or logger.
+      placeholder: e.g. Nginx access/error log, Spring Boot / Logback, Kubernetes, Unity Player.log
+    validations:
+      required: true
+
+  - type: input
+    id: docs-url
+    attributes:
+      label: Reference documentation (optional)
+      description: Link to format specification or default logging pattern docs.
+      placeholder: https://...
+    validations:
+      required: false
+
+  - type: textarea
+    id: sample-lines
+    attributes:
+      label: Anonymized sample log lines (5–15 lines)
+      description: |
+        Include a mix of log levels (INFO, WARN, ERROR) and any multiline stack traces if applicable.
+        **IMPORTANT:** Strip all secrets, tokens, emails, IPs, and private hostnames.
+      render: text
+      placeholder: |
+        2026-01-15 10:12:33.412  INFO 12345 --- [main] com.example.App : Started App in 1.8 seconds
+        2026-01-15 10:12:34.009 ERROR 12345 --- [http-nio-8080-exec-1] com.example.OrderController : Request failed
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-fields
+    attributes:
+      label: Expected parsed fields
+      description: Which parts represent the timestamp, severity level, logger/component, message, and any structured fields or source file locations?
+      placeholder: |
+        - Timestamp: ...
+        - Level: ...
+        - Logger: ...
+        - Message: ...
+        - Structured fields / stack traces: ...
+    validations:
+      required: false

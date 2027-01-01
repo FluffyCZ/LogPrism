@@ -16,6 +16,65 @@ export type LevelCounts = Readonly<Record<LogLevel, number>>;
 export type MutableLevelCounts = Record<LogLevel, number>;
 
 export const DEFAULT_HISTOGRAM_BUCKETS = 80;
+export const MIN_HISTOGRAM_BUCKETS = 20;
+export const MAX_HISTOGRAM_BUCKETS = 200;
+
+export const DEFAULT_SLOW_DELTA_THRESHOLD_MS = 1000;
+export const MIN_SLOW_DELTA_THRESHOLD_MS = 50;
+
+export const DEFAULT_TAIL_POLL_INTERVAL_MS = 750;
+export const MIN_TAIL_POLL_INTERVAL_MS = 200;
+export const MAX_TAIL_POLL_INTERVAL_MS = 10_000;
+
+export interface LogPrismSettings {
+  readonly histogramBucketCount: number;
+  readonly slowDeltaThresholdMs: number;
+  readonly tailPollIntervalMs: number;
+}
+
+export const DEFAULT_LOGPRISM_SETTINGS: LogPrismSettings = {
+  histogramBucketCount: DEFAULT_HISTOGRAM_BUCKETS,
+  slowDeltaThresholdMs: DEFAULT_SLOW_DELTA_THRESHOLD_MS,
+  tailPollIntervalMs: DEFAULT_TAIL_POLL_INTERVAL_MS,
+};
+
+function clampInteger(value: unknown, fallback: number, min: number, max?: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+  const floored = Math.floor(value);
+  if (floored < min) {
+    return min;
+  }
+  if (max !== undefined && floored > max) {
+    return max;
+  }
+  return floored;
+}
+
+export function normalizeLogPrismSettings(
+  input?: Partial<Record<keyof LogPrismSettings, unknown>>,
+): LogPrismSettings {
+  return {
+    histogramBucketCount: clampInteger(
+      input?.histogramBucketCount,
+      DEFAULT_HISTOGRAM_BUCKETS,
+      MIN_HISTOGRAM_BUCKETS,
+      MAX_HISTOGRAM_BUCKETS,
+    ),
+    slowDeltaThresholdMs: clampInteger(
+      input?.slowDeltaThresholdMs,
+      DEFAULT_SLOW_DELTA_THRESHOLD_MS,
+      MIN_SLOW_DELTA_THRESHOLD_MS,
+    ),
+    tailPollIntervalMs: clampInteger(
+      input?.tailPollIntervalMs,
+      DEFAULT_TAIL_POLL_INTERVAL_MS,
+      MIN_TAIL_POLL_INTERVAL_MS,
+      MAX_TAIL_POLL_INTERVAL_MS,
+    ),
+  };
+}
 
 export function createEmptyLevelCounts(): MutableLevelCounts {
   return {

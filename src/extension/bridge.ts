@@ -6,7 +6,7 @@ import {
   type HostToWorkerMessage,
   type WorkerToHostMessage,
 } from '../shared/protocol';
-import type { FilterQuery } from '../shared/types';
+import type { FilterQuery, LogPrismSettings } from '../shared/types';
 
 export interface EngineWorkerCallbacks {
   readonly onMessage: (message: WorkerToHostMessage) => void;
@@ -123,6 +123,10 @@ export class EngineWorkerBridge implements vscode.Disposable {
 
   public setTailMode(requestId: string, enabled: boolean): void {
     this.postMessage({ type: 'setTailMode', requestId, enabled });
+  }
+
+  public updateSettings(settings: LogPrismSettings): void {
+    this.postMessage({ type: 'updateSettings', settings });
   }
 
   public postMessage(message: HostToWorkerMessage): void {

@@ -9,8 +9,26 @@ import {
   type WebviewToHostMessage,
   type WorkerToHostMessage,
 } from '../shared/protocol';
+import { normalizeLogPrismSettings, type LogPrismSettings } from '../shared/types';
 import { EngineWorkerBridge } from './bridge';
 import { resolveSourceLinkPath } from './sourceLinks';
+
+function readLogPrismSettings(): LogPrismSettings {
+  const config = vscode.workspace.getConfiguration('logprism');
+  return normalizeLogPrismSettings({
+    histogramBucketCount: config.get<unknown>('histogramBucketCount'),
+    slowDeltaThresholdMs: config.get<unknown>('slowDeltaThresholdMs'),
+    tailPollIntervalMs: config.get<unknown>('tailPollIntervalMs'),
+  });
+}
+
+function areSettingsEqual(a: LogPrismSettings, b: LogPrismSettings): boolean {
+  return (
+    a.histogramBucketCount === b.histogramBucketCount &&
+    a.slowDeltaThresholdMs === b.slowDeltaThresholdMs &&
+    a.tailPollIntervalMs === b.tailPollIntervalMs
+  );
+}
 
 export class LogPrismDocument implements vscode.CustomDocument {
   public readonly uri: vscode.Uri;
@@ -167,6 +185,7 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
     }
 
     let bridge: EngineWorkerBridge | undefined;
+    let currentSettings: LogPrismSettings = readLogPrismSettings();
     let latestOpenId: string | undefined;
     let latestFilterId: string | undefined;
     const activeRowRequestIds = new Set<string>();
@@ -272,6 +291,12 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
                 reindexed: workerMessage.reindexed,
               });
               return;
+            case 'histogramUpdated':
+              postToWebview({
+                type: 'histogramUpdated',
+                histogram: workerMessage.histogram,
+              });
+              return;
             case 'error':
               if (!isKnownActiveRequest(workerMessage.requestId)) {
                 return;
@@ -292,6 +317,9 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
           });
         },
       });
+      if (bridge.isAlive()) {
+        bridge.updateSettings(currentSettings);
+      }
       return bridge;
     };
 
@@ -322,12 +350,16 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
       latestFilterId = undefined;
       activeRowRequestIds.clear();
       latestDetailId = undefined;
-      activeBridge.openFile(requestId, filePath);
+      activeBridge.openFile(requestId, filePath, currentSettings.histogramBucketCount);
     };
 
     const handleWebviewMessage = (message: WebviewToHostMessage): void => {
       switch (message.type) {
         case 'ready':
+          currentSettings = readLogPrismSettings();
+          postToWebview({ type: 'settingsUpdated', settings: currentSettings });
+          loadCurrentDocument();
+          return;
         case 'reloadFile':
           loadCurrentDocument();
           return;
@@ -342,7 +374,11 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
           const requestId = randomUUID();
           latestFilterId = requestId;
           activeRowRequestIds.clear();
-          activeBridge.applyFilter(requestId, message.query, message.bucketCount);
+          activeBridge.applyFilter(
+            requestId,
+            message.query,
+            message.bucketCount ?? currentSettings.histogramBucketCount,
+          );
           return;
         }
         case 'fetchRows': {
@@ -401,6 +437,20 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
           this.activeDocumentUri = document.uri;
         } else if (this.activeDocumentUri?.toString() === document.uri.toString()) {
           this.activeDocumentUri = undefined;
+        }
+      }),
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (!event.affectsConfiguration('logprism')) {
+          return;
+        }
+        const nextSettings = readLogPrismSettings();
+        if (areSettingsEqual(currentSettings, nextSettings)) {
+          return;
+        }
+        currentSettings = nextSettings;
+        postToWebview({ type: 'settingsUpdated', settings: currentSettings });
+        if (bridge !== undefined && bridge.isAlive()) {
+          bridge.updateSettings(currentSettings);
         }
       }),
     ];

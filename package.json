@@ -1,25 +1,42 @@
 {
   "name": "logprism",
   "displayName": "LogPrism",
-  "description": "High-performance visual Log & JSONL explorer for VS Code.",
-  "version": "0.0.1",
+  "description": "High-performance visual log & JSONL explorer for VS Code with interactive histograms, structured inspection, and live tailing.",
+  "version": "0.1.0",
   "type": "module",
-  "publisher": "logprism",
+  "publisher": "FluffyCZ",
   "license": "MIT",
+  "icon": "assets/icon.png",
+  "galleryBanner": {
+    "color": "#0B0F1A",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FluffyCZ/LogPrism.git"
+  },
+  "bugs": {
+    "url": "https://github.com/FluffyCZ/LogPrism/issues"
+  },
+  "homepage": "https://github.com/FluffyCZ/LogPrism#readme",
   "engines": {
     "vscode": "^1.95.0"
   },
   "categories": [
     "Visualization",
+    "Debuggers",
     "Other"
   ],
   "keywords": [
-    "log",
-    "logs",
+    "log viewer",
     "jsonl",
     "ndjson",
-    "viewer",
-    "explorer"
+    "logfmt",
+    "histogram",
+    "tail",
+    "stack trace",
+    "logs",
+    "log explorer"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [],
@@ -51,7 +68,8 @@
       {
         "command": "logprism.openRawText",
         "title": "Open Raw Text",
-        "category": "LogPrism"
+        "category": "LogPrism",
+        "icon": "$(go-to-file)"
       }
     ],
     "menus": {
@@ -74,6 +92,31 @@
           "group": "navigation"
         }
       ]
+    },
+    "configuration": {
+      "title": "LogPrism",
+      "properties": {
+        "logprism.histogramBucketCount": {
+          "type": "number",
+          "default": 80,
+          "minimum": 20,
+          "maximum": 200,
+          "description": "Number of time buckets rendered in the interactive log volume histogram."
+        },
+        "logprism.slowDeltaThresholdMs": {
+          "type": "number",
+          "default": 1000,
+          "minimum": 50,
+          "description": "Minimum elapsed time in milliseconds between consecutive matched log entries to highlight as a slow gap (Δt)."
+        },
+        "logprism.tailPollIntervalMs": {
+          "type": "number",
+          "default": 750,
+          "minimum": 200,
+          "maximum": 10000,
+          "description": "Fallback polling interval in milliseconds when Follow (live tail) mode is active."
+        }
+      }
     }
   },
   "scripts": {

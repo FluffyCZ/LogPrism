@@ -2,6 +2,8 @@ import { isHostToWebviewMessage, type HostToWebviewMessage } from '../../shared/
 import {
   createEmptyLevelCounts,
   DEFAULT_HISTOGRAM_BUCKETS,
+  DEFAULT_SLOW_DELTA_THRESHOLD_MS,
+  DEFAULT_TAIL_POLL_INTERVAL_MS,
   type FieldFilter,
   type FileStats,
   type FilterQuery,
@@ -47,6 +49,11 @@ export class LogPrismStore {
   public tailEnabled = $state<boolean>(false);
   public tailFollowPinned = $state<boolean>(true);
   public tailUpdateSeq = $state<number>(0);
+
+  // User-configurable settings
+  public histogramBucketCount = $state<number>(DEFAULT_HISTOGRAM_BUCKETS);
+  public slowDeltaThresholdMs = $state<number>(DEFAULT_SLOW_DELTA_THRESHOLD_MS);
+  public tailPollIntervalMs = $state<number>(DEFAULT_TAIL_POLL_INTERVAL_MS);
 
   // Virtualized row hydration state
   public cacheVersion = $state<number>(0);
@@ -361,7 +368,7 @@ export class LogPrismStore {
     postToHost({
       type: 'applyFilter',
       query: this.buildFilterQuery(),
-      bucketCount: DEFAULT_HISTOGRAM_BUCKETS,
+      bucketCount: this.histogramBucketCount,
     });
   }
 
@@ -466,6 +473,16 @@ export class LogPrismStore {
         }
         return;
       }
+
+      case 'settingsUpdated':
+        this.histogramBucketCount = message.settings.histogramBucketCount;
+        this.slowDeltaThresholdMs = message.settings.slowDeltaThresholdMs;
+        this.tailPollIntervalMs = message.settings.tailPollIntervalMs;
+        return;
+
+      case 'histogramUpdated':
+        this.histogram = message.histogram;
+        return;
 
       case 'error':
         this.phase = 'error';

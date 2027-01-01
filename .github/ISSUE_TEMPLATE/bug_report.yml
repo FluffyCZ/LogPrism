@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a parsing issue, UI glitch, or performance bug in LogPrism.
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve LogPrism! Please include a short anonymized log snippet if the bug involves parsing, timestamps, stack traces, or rendering.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly and concisely.
+      placeholder: Expected vs. actual behavior...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this issue?
+      placeholder: |
+        1. Open a `.log` / `.jsonl` file with LogPrism
+        2. Apply filter or click row...
+        3. Observe...
+    validations:
+      required: true
+
+  - type: textarea
+    id: log-sample
+    attributes:
+      label: Anonymized log sample (5–15 lines)
+      description: |
+        Paste 5–15 representative lines where parsing, level detection, histogram bucketing, or rendering failed.
+        **IMPORTANT:** Remove all secrets, tokens, passwords, PII, and internal hostnames before submitting.
+      render: text
+      placeholder: |
+        2026-01-15T14:22:01.123Z ERROR [worker] Failed to process job id=42
+            at runJob (src/jobs/runner.ts:88:12)
+    validations:
+      required: false
+
+  - type: input
+    id: logprism-version
+    attributes:
+      label: LogPrism version
+      placeholder: e.g. 0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: VS Code version & OS
+      placeholder: e.g. VS Code 1.98.0 on Windows 11 / macOS 15 / Ubuntu 24.04
+    validations:
+      required: true

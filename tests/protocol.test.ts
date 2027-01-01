@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   isHostToWebviewMessage,
   isHostToWorkerMessage,
+  isLogPrismSettings,
   isWebviewToHostMessage,
   isWorkerToHostMessage,
 } from '../src/shared/protocol';
-import { createEmptyLevelCounts } from '../src/shared/types';
+import {
+  createEmptyLevelCounts,
+  DEFAULT_LOGPRISM_SETTINGS,
+  normalizeLogPrismSettings,
+} from '../src/shared/types';
 
 describe('protocol runtime type guards', () => {
   const sampleStats = {
@@ -186,12 +191,53 @@ describe('protocol runtime type guards', () => {
         enabled: false,
       }),
     ).toBe(true);
+    expect(
+      isHostToWorkerMessage({
+        type: 'updateSettings',
+        settings: DEFAULT_LOGPRISM_SETTINGS,
+      }),
+    ).toBe(true);
     expect(isHostToWorkerMessage({ type: 'dispose' })).toBe(true);
 
     expect(isHostToWorkerMessage({ type: 'openFile', requestId: 123 })).toBe(false);
     expect(isHostToWorkerMessage({ type: 'setTailMode', requestId: 'req-5', enabled: 'yes' })).toBe(
       false,
     );
+    expect(
+      isHostToWorkerMessage({
+        type: 'updateSettings',
+        settings: { histogramBucketCount: '80' },
+      }),
+    ).toBe(false);
+  });
+
+  it('validates and normalizes LogPrismSettings', () => {
+    expect(isLogPrismSettings(DEFAULT_LOGPRISM_SETTINGS)).toBe(true);
+    expect(isLogPrismSettings({ histogramBucketCount: 80 })).toBe(false);
+
+    expect(normalizeLogPrismSettings()).toEqual(DEFAULT_LOGPRISM_SETTINGS);
+    expect(
+      normalizeLogPrismSettings({
+        histogramBucketCount: 5,
+        slowDeltaThresholdMs: 10,
+        tailPollIntervalMs: 99999,
+      }),
+    ).toEqual({
+      histogramBucketCount: 20,
+      slowDeltaThresholdMs: 50,
+      tailPollIntervalMs: 10000,
+    });
+    expect(
+      normalizeLogPrismSettings({
+        histogramBucketCount: 500,
+        slowDeltaThresholdMs: 250.9,
+        tailPollIntervalMs: 50,
+      }),
+    ).toEqual({
+      histogramBucketCount: 200,
+      slowDeltaThresholdMs: 250,
+      tailPollIntervalMs: 200,
+    });
   });
 
   it('validates WorkerToHostMessage and HostToWebviewMessage variants', () => {
@@ -310,8 +356,30 @@ describe('protocol runtime type guards', () => {
       }),
     ).toBe(true);
 
+    expect(
+      isWorkerToHostMessage({
+        type: 'histogramUpdated',
+        histogram: sampleHistogram,
+      }),
+    ).toBe(true);
+
+    expect(
+      isHostToWebviewMessage({
+        type: 'settingsUpdated',
+        settings: DEFAULT_LOGPRISM_SETTINGS,
+      }),
+    ).toBe(true);
+
+    expect(
+      isHostToWebviewMessage({
+        type: 'histogramUpdated',
+        histogram: sampleHistogram,
+      }),
+    ).toBe(true);
+
     // Reject malformed payloads
     expect(isHostToWebviewMessage({ type: 'rowsResult', startIndex: 0, rows: [{}] })).toBe(false);
+    expect(isHostToWebviewMessage({ type: 'settingsUpdated', settings: null })).toBe(false);
     expect(isWorkerToHostMessage({ type: 'fileIndexed', requestId: 'req-1', stats: {} })).toBe(
       false,
     );

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-package:
+    name: Verify & Package (.vsix)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build production bundles
+        run: pnpm build:extension:prod && pnpm build:webview
+
+      - name: Dry-run VSIX package & audit
+        run: |
+          pnpm exec vsce package --no-dependencies -o logprism-ci.vsix
+          FILE_LIST=$(pnpm exec vsce ls --no-dependencies)
+          echo "Packaged files:"
+          echo "$FILE_LIST"
+
+          # Verify forbidden paths are not included in the VSIX
+          FORBIDDEN_PATTERN='^(src/|tests/|\.github/|\.agents/|node_modules/|AGENTS\.md|CONTRIBUTING\.md|skills-lock\.json|assets/icon\.svg|.*\.map$)'
+          if echo "$FILE_LIST" | grep -Eq "$FORBIDDEN_PATTERN"; then
+            echo "::error::Forbidden files detected in VSIX package!"
+            echo "$FILE_LIST" | grep -E "$FORBIDDEN_PATTERN"
+            exit 1
+          fi
+
+          # Verify archive stays lean (<= 1 MB)
+          VSIX_SIZE=$(stat -c%s logprism-ci.vsix)
+          echo "VSIX size: ${VSIX_SIZE} bytes"
+          if [ "$VSIX_SIZE" -gt 1048576 ]; then
+            echo "::error::VSIX archive exceeded 1 MB budget (${VSIX_SIZE} bytes)."
+            exit 1
+          fi

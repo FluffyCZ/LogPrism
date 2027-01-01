@@ -103,6 +103,26 @@ describe('LogEngineSession RPC & live tailing', () => {
         expect(okFilter.totalMatched).toBe(1);
         expect(okFilter.regexError).toBeUndefined();
       }
+
+      // Live settings update recomputes histogram buckets immediately without disturbing filters
+      await session.handleMessage({
+        type: 'applyFilter',
+        requestId: 'filter-reset',
+        query: {},
+      });
+      await session.handleMessage({
+        type: 'updateSettings',
+        settings: {
+          histogramBucketCount: 25,
+          slowDeltaThresholdMs: 500,
+          tailPollIntervalMs: 400,
+        },
+      });
+      const histogramUpdate = messages.find((m) => m.type === 'histogramUpdated');
+      expect(histogramUpdate?.type).toBe('histogramUpdated');
+      if (histogramUpdate?.type === 'histogramUpdated') {
+        expect(histogramUpdate.histogram).toHaveLength(25);
+      }
     } finally {
       session.dispose();
       await rm(tempDir, { recursive: true, force: true });

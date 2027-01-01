@@ -1,3 +1,4 @@
+# Exclude all source, test, tooling, and repository metadata
 .agents/**
 .github/**
 .vscode/**
@@ -5,20 +6,30 @@
 src/**
 tests/**
 node_modules/**
+coverage/**
+out/**
+
+# Only ship assets/icon.png inside assets/
+assets/*
+!assets/icon.png
+
+# Root build/config/meta files
 *.ts
 *.mjs
+*.js
 *.json
+*.yaml
+*.yml
+*.vsix
 !package.json
 !dist/package.json
+
 .gitignore
 .prettierrc.json
 .prettierignore
 AGENTS.md
+CONTRIBUTING.md
 skills-lock.json
-svelte.config.js
 tsconfig*.json
-vite.config.ts
-vitest.config.ts
-esbuild.config.mjs
-eslint.config.mjs
+*.map
 **/*.map

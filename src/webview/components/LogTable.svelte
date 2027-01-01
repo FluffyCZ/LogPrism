@@ -78,7 +78,8 @@
       const row = store.getRow(idx);
       const selected = store.selectedFilteredIndex === idx;
       const deltaText = row !== undefined ? formatDeltaMs(row.deltaMs) : '';
-      const slowDelta = row !== undefined ? isSlowDelta(row.deltaMs) : false;
+      const slowDelta =
+        row !== undefined ? isSlowDelta(row.deltaMs, store.slowDeltaThresholdMs) : false;
       items.push({ idx, row, selected, deltaText, slowDelta });
     }
     return items;

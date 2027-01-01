@@ -1,12 +1,18 @@
 import { watch, type FSWatcher } from 'node:fs';
 import type { HostToWorkerMessage, WorkerToHostMessage } from '../shared/protocol';
-import { DEFAULT_HISTOGRAM_BUCKETS, type FilterQuery } from '../shared/types';
+import {
+  DEFAULT_HISTOGRAM_BUCKETS,
+  DEFAULT_TAIL_POLL_INTERVAL_MS,
+  normalizeLogPrismSettings,
+  type FilterQuery,
+  type LogPrismSettings,
+} from '../shared/types';
 import { computeHistogram } from './histogram';
 import { DEFAULT_INDEX_CHUNK_SIZE, LogIndexer } from './indexer';
 import { executeFilter, hydrateMatchedWindow } from './query';
 
 export const DEFAULT_TAIL_DEBOUNCE_MS = 150;
-export const DEFAULT_TAIL_POLL_INTERVAL_MS = 1000;
+export { DEFAULT_TAIL_POLL_INTERVAL_MS };
 
 export interface LogEngineSessionOptions {
   readonly chunkSize?: number;
@@ -33,7 +39,7 @@ export class LogEngineSession {
   private readonly emit: (message: WorkerToHostMessage) => void;
   private readonly chunkSize: number;
   private readonly tailDebounceMs: number;
-  private readonly tailPollIntervalMs: number;
+  private tailPollIntervalMs: number;
 
   private indexer: LogIndexer | null = null;
   private currentQuery: FilterQuery = {};
@@ -123,6 +129,9 @@ export class LogEngineSession {
       case 'setTailMode':
         this.handleSetTailMode(message.requestId, message.enabled);
         return;
+      case 'updateSettings':
+        this.handleUpdateSettings(message.settings);
+        return;
     }
   }
 
@@ -133,10 +142,9 @@ export class LogEngineSession {
   ): Promise<void> {
     this.stopWatching();
     this.currentQuery = {};
-    this.currentBucketCount =
-      bucketCount !== undefined && bucketCount >= 1
-        ? Math.floor(bucketCount)
-        : DEFAULT_HISTOGRAM_BUCKETS;
+    if (bucketCount !== undefined && bucketCount >= 1) {
+      this.currentBucketCount = Math.floor(bucketCount);
+    }
 
     try {
       const nextIndexer = new LogIndexer(filePath, { chunkSize: this.chunkSize });
@@ -301,6 +309,45 @@ export class LogEngineSession {
     });
   }
 
+  private handleUpdateSettings(rawSettings: LogPrismSettings): void {
+    const normalized = normalizeLogPrismSettings(rawSettings);
+    const bucketCountChanged = normalized.histogramBucketCount !== this.currentBucketCount;
+    const pollIntervalChanged = normalized.tailPollIntervalMs !== this.tailPollIntervalMs;
+
+    this.currentBucketCount = normalized.histogramBucketCount;
+    this.tailPollIntervalMs = normalized.tailPollIntervalMs;
+
+    if (pollIntervalChanged && this.tailEnabled && this.indexer !== null) {
+      this.restartPollTimer();
+    }
+
+    if (bucketCountChanged && this.indexer !== null) {
+      const histogram = computeHistogram(
+        this.indexer,
+        this.matchedIndices,
+        this.currentBucketCount,
+      );
+      this.post({
+        type: 'histogramUpdated',
+        histogram,
+      });
+    }
+  }
+
+  private restartPollTimer(): void {
+    if (this.pollTimer !== null) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    if (this.disposed || !this.tailEnabled || this.indexer === null) {
+      return;
+    }
+    this.pollTimer = setInterval(() => {
+      this.scheduleTailCheck();
+    }, this.tailPollIntervalMs);
+    this.pollTimer.unref();
+  }
+
   private startWatching(): void {
     this.stopWatching();
     if (this.disposed || !this.tailEnabled || this.indexer === null) {
@@ -320,10 +367,7 @@ export class LogEngineSession {
       // Fall back to polling if fs.watch is unavailable on this filesystem.
     }
 
-    this.pollTimer = setInterval(() => {
-      this.scheduleTailCheck();
-    }, this.tailPollIntervalMs);
-    this.pollTimer.unref();
+    this.restartPollTimer();
   }
 
   private stopWatching(): void {

@@ -1,4 +1,9 @@
-import type { LogFormat, LogLevel, SourceLink } from '../../shared/types';
+import {
+  DEFAULT_SLOW_DELTA_THRESHOLD_MS,
+  type LogFormat,
+  type LogLevel,
+  type SourceLink,
+} from '../../shared/types';
 
 export const DISPLAY_LEVELS: readonly LogLevel[] = [
   'fatal',
@@ -10,7 +15,7 @@ export const DISPLAY_LEVELS: readonly LogLevel[] = [
   'unknown',
 ] as const;
 
-export const SLOW_DELTA_THRESHOLD_MS = 1000;
+export const SLOW_DELTA_THRESHOLD_MS = DEFAULT_SLOW_DELTA_THRESHOLD_MS;
 
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) {
@@ -112,8 +117,11 @@ export function formatDeltaMs(deltaMs: number | null): string {
   return mins > 0 ? `${sign}${hours}h ${mins}m` : `${sign}${hours}h`;
 }
 
-export function isSlowDelta(deltaMs: number | null): boolean {
-  return deltaMs !== null && Number.isFinite(deltaMs) && deltaMs >= SLOW_DELTA_THRESHOLD_MS;
+export function isSlowDelta(
+  deltaMs: number | null,
+  thresholdMs: number = DEFAULT_SLOW_DELTA_THRESHOLD_MS,
+): boolean {
+  return deltaMs !== null && Number.isFinite(deltaMs) && deltaMs >= thresholdMs;
 }
 
 export function levelShortLabel(level: LogLevel): string {

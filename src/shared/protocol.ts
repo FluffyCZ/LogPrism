@@ -10,6 +10,7 @@ import {
   type LogEntryDetail,
   type LogFormat,
   type LogLevel,
+  type LogPrismSettings,
   type SearchQuery,
   type SourceLink,
   type TimeRange,
@@ -94,6 +95,14 @@ export type HostToWebviewMessage =
       readonly reindexed: boolean;
     }
   | {
+      readonly type: 'settingsUpdated';
+      readonly settings: LogPrismSettings;
+    }
+  | {
+      readonly type: 'histogramUpdated';
+      readonly histogram: readonly HistogramBucket[];
+    }
+  | {
       readonly type: 'error';
       readonly message: string;
       readonly code?: string;
@@ -130,6 +139,10 @@ export type HostToWorkerMessage =
       readonly type: 'setTailMode';
       readonly requestId: string;
       readonly enabled: boolean;
+    }
+  | {
+      readonly type: 'updateSettings';
+      readonly settings: LogPrismSettings;
     }
   | { readonly type: 'dispose' };
 
@@ -180,6 +193,10 @@ export type WorkerToHostMessage =
       readonly reindexed: boolean;
     }
   | {
+      readonly type: 'histogramUpdated';
+      readonly histogram: readonly HistogramBucket[];
+    }
+  | {
       readonly type: 'error';
       readonly requestId?: string;
       readonly message: string;
@@ -215,6 +232,17 @@ export function isLogLevel(value: unknown): value is LogLevel {
 
 export function isLogFormat(value: unknown): value is LogFormat {
   return typeof value === 'string' && LOG_FORMAT_SET.has(value);
+}
+
+export function isLogPrismSettings(value: unknown): value is LogPrismSettings {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    isFiniteNumber(value['histogramBucketCount']) &&
+    isFiniteNumber(value['slowDeltaThresholdMs']) &&
+    isFiniteNumber(value['tailPollIntervalMs'])
+  );
 }
 
 export function isLevelCounts(value: unknown): value is LevelCounts {
@@ -447,6 +475,10 @@ export function isHostToWebviewMessage(value: unknown): value is HostToWebviewMe
         isFiniteNumber(value['appendedEntries']) &&
         typeof value['reindexed'] === 'boolean'
       );
+    case 'settingsUpdated':
+      return isLogPrismSettings(value['settings']);
+    case 'histogramUpdated':
+      return isHistogramBucketArray(value['histogram']);
     case 'error':
       return typeof value['message'] === 'string' && isOptionalString(value['code']);
     default:
@@ -482,6 +514,8 @@ export function isHostToWorkerMessage(value: unknown): value is HostToWorkerMess
       return typeof value['requestId'] === 'string' && isFiniteNumber(value['entryIndex']);
     case 'setTailMode':
       return typeof value['requestId'] === 'string' && typeof value['enabled'] === 'boolean';
+    case 'updateSettings':
+      return isLogPrismSettings(value['settings']);
     case 'dispose':
       return true;
     default:
@@ -531,6 +565,8 @@ export function isWorkerToHostMessage(value: unknown): value is WorkerToHostMess
         isFiniteNumber(value['appendedEntries']) &&
         typeof value['reindexed'] === 'boolean'
       );
+    case 'histogramUpdated':
+      return isHistogramBucketArray(value['histogram']);
     case 'error':
       return (
         isOptionalString(value['requestId']) &&

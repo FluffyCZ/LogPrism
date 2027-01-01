@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="LogPrism logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141B2D" />
+      <stop offset="100%" stop-color="#0B0F1A" />
+    </linearGradient>
+
+    <linearGradient id="bgRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#33415C" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="#1E293B" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.35" />
+    </linearGradient>
+
+    <radialGradient id="prismGlow" cx="50%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18" />
+      <stop offset="55%" stop-color="#A855F7" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0B0F1A" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="incomingBeam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.35" />
+      <stop offset="45%" stop-color="#CBD5E1" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#F8FAFC" stop-opacity="1" />
+    </linearGradient>
+
+    <linearGradient id="prismBody" x1="0.2" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="45%" stop-color="#93C5FD" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#1E293B" stop-opacity="0.35" />
+    </linearGradient>
+
+    <linearGradient id="prismLeftFacet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#CBD5E1" stop-opacity="0.04" />
+    </linearGradient>
+
+    <linearGradient id="prismStroke" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC" stop-opacity="0.95" />
+      <stop offset="65%" stop-color="#94A3B8" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#475569" stop-opacity="0.8" />
+    </linearGradient>
+
+    <linearGradient id="internalDispersion" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.58" />
+      <stop offset="65%" stop-color="#E2E8F0" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+    </linearGradient>
+
+    <!-- Severity spectrum beams: INFO, WARN, ERROR, FATAL -->
+    <linearGradient id="beamInfo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7DD3FC" />
+      <stop offset="55%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.88" />
+    </linearGradient>
+
+    <linearGradient id="beamWarn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="55%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.92" />
+    </linearGradient>
+
+    <linearGradient id="beamError" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FCA5A5" />
+      <stop offset="55%" stop-color="#F87171" />
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0.94" />
+    </linearGradient>
+
+    <linearGradient id="beamFatal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E9D5FF" />
+      <stop offset="55%" stop-color="#C084FC" />
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0.94" />
+    </linearGradient>
+
+    <clipPath id="cardClip">
+      <rect x="8" y="8" width="240" height="240" rx="50" />
+    </clipPath>
+  </defs>
+
+  <!-- Rounded dark surface -->
+  <rect x="8" y="8" width="240" height="240" rx="50" fill="url(#bg)" />
+  <rect x="8" y="8" width="240" height="240" rx="50" fill="url(#prismGlow)" />
+
+  <g clip-path="url(#cardClip)">
+    <!-- Subtle monochrome raw log lines entering from the left -->
+    <g opacity="0.34" stroke="#94A3B8" stroke-linecap="round">
+      <line x1="20" y1="116" x2="54" y2="116" stroke-width="3" />
+      <line x1="62" y1="116" x2="78" y2="116" stroke-width="3" />
+      <line x1="26" y1="146" x2="48" y2="146" stroke-width="3" />
+      <line x1="56" y1="146" x2="71" y2="146" stroke-width="3" />
+    </g>
+
+    <!-- Primary incoming monochrome log beam -->
+    <polygon points="8,125 82,127 77.5,136 8,137" fill="url(#incomingBeam)" />
+
+    <!-- Outgoing severity spectrum beams (INFO -> WARN -> ERROR -> FATAL) -->
+    <!-- INFO (Cyan/Blue) -->
+    <polygon points="147,113 248,68 248,86 151.6,122" fill="url(#beamInfo)" />
+    <!-- WARN (Amber) -->
+    <polygon points="151.6,122 248,96 248,114 156.6,132" fill="url(#beamWarn)" />
+    <!-- ERROR (Coral/Red) -->
+    <polygon points="156.6,132 248,124 248,142 161.7,142" fill="url(#beamError)" />
+    <!-- FATAL (Purple/Magenta) -->
+    <polygon points="161.7,142 248,152 248,170 166.8,152" fill="url(#beamFatal)" />
+
+    <!-- Geometric crystalline prism -->
+    <polygon points="118,56 179,176 57,176" fill="url(#prismBody)" />
+    <!-- Internal light dispersion cone -->
+    <polygon points="82,127 147,113 166.8,152 77.5,136" fill="url(#internalDispersion)" />
+    <!-- Left specular facet -->
+    <polygon points="118,56 118,176 57,176" fill="url(#prismLeftFacet)" />
+    <!-- Crisp inner edge ridge -->
+    <line x1="118" y1="60" x2="118" y2="174" stroke="#E2E8F0" stroke-opacity="0.16" stroke-width="1.5" />
+    <!-- Outer prism outline -->
+    <polygon
+      points="118,56 179,176 57,176"
+      fill="none"
+      stroke="url(#prismStroke)"
+      stroke-width="4"
+      stroke-linejoin="round"
+    />
+    <!-- Bright impact specular highlight on left face -->
+    <circle cx="80" cy="131.5" r="4" fill="#FFFFFF" opacity="0.94" />
+  </g>
+
+  <!-- Subtle outer card rim -->
+  <rect x="8.75" y="8.75" width="238.5" height="238.5" rx="49.25" fill="none" stroke="url(#bgRim)" stroke-width="1.5" />
+</svg>
