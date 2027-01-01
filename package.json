@@ -1,0 +1,118 @@
+{
+  "name": "logprism",
+  "displayName": "LogPrism",
+  "description": "High-performance visual Log & JSONL explorer for VS Code.",
+  "version": "0.0.1",
+  "type": "module",
+  "publisher": "logprism",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "log",
+    "logs",
+    "jsonl",
+    "ndjson",
+    "viewer",
+    "explorer"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "logprism.logEditor",
+        "displayName": "LogPrism",
+        "selector": [
+          {
+            "filenamePattern": "*.log"
+          },
+          {
+            "filenamePattern": "*.jsonl"
+          },
+          {
+            "filenamePattern": "*.ndjson"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "logprism.openWithLogPrism",
+        "title": "Open with LogPrism",
+        "category": "LogPrism"
+      },
+      {
+        "command": "logprism.openRawText",
+        "title": "Open Raw Text",
+        "category": "LogPrism"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "logprism.openWithLogPrism",
+          "when": "resourceExtname =~ /^\\.(log|jsonl|ndjson)$/i",
+          "group": "navigation@100"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "logprism.openWithLogPrism",
+          "when": "resourceExtname =~ /^\\.(log|jsonl|ndjson)$/i && activeCustomEditorId != 'logprism.logEditor'",
+          "group": "navigation"
+        },
+        {
+          "command": "logprism.openRawText",
+          "when": "activeCustomEditorId == 'logprism.logEditor'",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs && vite build",
+    "build:extension": "node esbuild.config.mjs",
+    "build:extension:prod": "node esbuild.config.mjs --production",
+    "build:webview": "vite build",
+    "watch": "concurrently -n ext,web -c cyan,magenta \"node esbuild.config.mjs --watch\" \"vite build --watch\"",
+    "watch:extension": "node esbuild.config.mjs --watch",
+    "watch:webview": "vite build --watch",
+    "typecheck": "tsc -p tsconfig.extension.json --noEmit && tsc -p tsconfig.webview.json --noEmit && svelte-check --tsconfig ./tsconfig.webview.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "package": "node esbuild.config.mjs --production && vite build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/node": "^22.13.5",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.3.2",
+    "concurrently": "^9.1.2",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.21.0",
+    "eslint-config-prettier": "^10.0.2",
+    "eslint-plugin-svelte": "^3.0.4",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.2",
+    "prettier-plugin-svelte": "^3.3.3",
+    "svelte": "^5.20.5",
+    "svelte-check": "^4.1.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.25.0",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7"
+  }
+}

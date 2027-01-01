@@ -1,0 +1,55 @@
+2026-01-15T08:00:00.001Z INFO  [boot] LogPrism sample service starting version=1.4.2
+2026-01-15T08:00:00.014Z DEBUG [config] Loaded runtime profile env=staging region=eu-west-1
+2026-01-15T08:00:00.042Z INFO  [http] Listening on 127.0.0.1:8080
+2026-01-15T08:00:01.102Z INFO  [http] GET /healthz status=200 duration_ms=1.4
+2026-01-15T08:00:01.520Z DEBUG [cache] Warmup complete keys=128 duration_ms=12.8
+2026-01-15T08:00:02.004Z INFO  [auth] Token verified subject=user_001
+2026-01-15T08:00:02.119Z INFO  [http] GET /api/v1/projects status=200 duration_ms=18.2
+2026-01-15T08:00:02.450Z WARN  [rate-limit] Client approaching quota client=svc_alpha remaining=15
+2026-01-15T08:00:02.881Z INFO  [worker] Job queued job_id=job_1001 type=export
+2026-01-15T08:00:03.012Z DEBUG [worker] Job started job_id=job_1001 attempt=1
+2026-01-15T08:00:03.405Z INFO  [worker] Job finished job_id=job_1001 duration_ms=393
+2026-01-15T08:00:03.900Z ERROR [db] Query timeout table=audit_events timeout_ms=5000
+2026-01-15T08:00:04.015Z WARN  [db] Retrying connection pool_active=8 pool_max=10
+2026-01-15T08:00:04.220Z INFO  [db] Connection pool recovered pool_active=3
+2026-01-15T08:00:04.601Z INFO  [http] POST /api/v1/events status=201 duration_ms=24.6
+2026-01-15T08:00:05.002Z TRACE [parser] Tokenizing payload bytes=512
+2026-01-15T08:00:05.114Z DEBUG [parser] Parsed batch records=16
+2026-01-15T08:00:05.330Z INFO  [metrics] Flushed 42 counters to collector
+2026-01-15T08:00:05.840Z INFO  [http] GET /api/v1/projects/42 status=200 duration_ms=9.1
+2026-01-15T08:00:06.102Z WARN  [cache] Stale entry served key=proj:42 age_s=312
+2026-01-15T08:00:06.480Z INFO  [http] GET /healthz status=200 duration_ms=0.9
+2026-01-15T08:00:06.912Z DEBUG [scheduler] Next cleanup scheduled in 60s
+2026-01-15T08:00:07.204Z INFO  [worker] Job queued job_id=job_1002 type=reindex
+2026-01-15T08:00:07.318Z DEBUG [worker] Job started job_id=job_1002 attempt=1
+2026-01-15T08:00:07.890Z ERROR [worker] Failed to read shard shard=3 code=ENOENT
+2026-01-15T08:00:08.005Z WARN  [worker] Scheduling retry job_id=job_1002 delay_ms=1000
+2026-01-15T08:00:08.510Z INFO  [http] GET /api/v1/status status=200 duration_ms=4.3
+2026-01-15T08:00:09.020Z DEBUG [worker] Job started job_id=job_1002 attempt=2
+2026-01-15T08:00:09.442Z INFO  [worker] Job finished job_id=job_1002 duration_ms=422
+2026-01-15T08:00:09.811Z INFO  [auth] Session refreshed subject=user_002
+2026-01-15T08:00:10.001Z INFO  [http] GET /api/v1/logs status=200 duration_ms=31.7
+2026-01-15T08:00:10.422Z TRACE [stream] Chunk flushed bytes=4096
+2026-01-15T08:00:10.890Z DEBUG [stream] Cursor advanced offset=8192
+2026-01-15T08:00:11.115Z INFO  [http] GET /healthz status=200 duration_ms=1.1
+2026-01-15T08:00:11.500Z WARN  [memory] Heap usage crossed 75% threshold rss_mb=384
+2026-01-15T08:00:11.930Z INFO  [gc] Minor collection completed freed_mb=48
+2026-01-15T08:00:12.244Z INFO  [http] DELETE /api/v1/sessions/tmp_99 status=204 duration_ms=6.5
+2026-01-15T08:00:12.610Z DEBUG [audit] Recorded action=session.revoke actor=user_002
+2026-01-15T08:00:13.008Z INFO  [metrics] Flushed 39 counters to collector
+2026-01-15T08:00:13.455Z INFO  [http] POST /api/v1/search status=200 duration_ms=54.0
+2026-01-15T08:00:13.802Z DEBUG [search] Matched 128 documents index=logs_2026_01
+2026-01-15T08:00:14.120Z INFO  [http] GET /api/v1/projects status=200 duration_ms=15.4
+2026-01-15T08:00:14.588Z WARN  [http] Deprecated header X-Client-Mode received
+2026-01-15T08:00:15.019Z INFO  [worker] Job queued job_id=job_1003 type=snapshot
+2026-01-15T08:00:15.220Z DEBUG [worker] Job started job_id=job_1003 attempt=1
+2026-01-15T08:00:15.791Z INFO  [worker] Job finished job_id=job_1003 duration_ms=571
+2026-01-15T08:00:16.100Z INFO  [http] GET /healthz status=200 duration_ms=1.0
+2026-01-15T08:00:16.512Z ERROR [upstream] Gateway timeout service=billing duration_ms=3000
+2026-01-15T08:00:16.925Z FATAL [circuit] Circuit breaker opened service=billing failures=5
+2026-01-15T08:00:17.200Z WARN  [circuit] Half-open probe scheduled service=billing in_s=30
+2026-01-15T08:00:17.611Z INFO  [http] GET /api/v1/status status=200 duration_ms=3.8
+2026-01-15T08:00:18.004Z DEBUG [cache] Evicted 14 expired entries
+2026-01-15T08:00:18.432Z INFO  [metrics] Flushed 44 counters to collector
+2026-01-15T08:00:18.890Z INFO  [http] GET /healthz status=200 duration_ms=0.8
+2026-01-15T08:00:19.250Z INFO  [shutdown] Sample log sequence complete

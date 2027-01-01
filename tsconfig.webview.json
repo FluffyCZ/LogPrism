@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"]
+  },
+  "include": [
+    "src/shared/**/*.ts",
+    "src/webview/**/*.ts",
+    "src/webview/**/*.svelte",
+    "src/webview/**/*.d.ts"
+  ],
+  "exclude": ["src/engine", "src/extension", "dist", "node_modules"]
+}

@@ -1,0 +1,7 @@
+dist/
+node_modules/
+coverage/
+pnpm-lock.yaml
+skills-lock.json
+.agents/
+tests/fixtures/

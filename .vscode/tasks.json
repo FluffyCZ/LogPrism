@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "logprism: build",
+      "type": "shell",
+      "command": "pnpm run build",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "logprism: watch:extension",
+      "type": "shell",
+      "command": "pnpm run watch:extension",
+      "isBackground": true,
+      "problemMatcher": [
+        {
+          "owner": "logprism-esbuild",
+          "pattern": {
+            "regexp": "^\\[esbuild\\] error: (.*)$",
+            "message": 1
+          },
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "^\\[esbuild\\] build started$",
+            "endsPattern": "^\\[esbuild\\] build finished$"
+          }
+        }
+      ]
+    },
+    {
+      "label": "logprism: watch:webview",
+      "type": "shell",
+      "command": "pnpm run watch:webview",
+      "isBackground": true,
+      "problemMatcher": [
+        {
+          "owner": "logprism-vite",
+          "pattern": {
+            "regexp": "^error during build:$",
+            "message": 0
+          },
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "build started\\.\\.\\.",
+            "endsPattern": "built in "
+          }
+        }
+      ]
+    },
+    {
+      "label": "logprism: watch",
+      "dependsOn": ["logprism: watch:extension", "logprism: watch:webview"],
+      "dependsOrder": "parallel",
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}

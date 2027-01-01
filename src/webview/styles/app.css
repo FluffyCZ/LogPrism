@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-editor-bg: var(--vscode-editor-background);
+  --color-editor-fg: var(--vscode-editor-foreground);
+  --color-surface: var(--vscode-sideBar-background, var(--vscode-editorWidget-background));
+  --color-surface-elevated: var(--vscode-editorWidget-background);
+  --color-border: var(--vscode-panel-border, var(--vscode-widget-border));
+  --color-muted: var(--vscode-descriptionForeground);
+  --color-accent: var(--vscode-button-background);
+  --color-accent-hover: var(--vscode-button-hoverBackground);
+  --color-accent-fg: var(--vscode-button-foreground);
+  --color-secondary: var(--vscode-button-secondaryBackground);
+  --color-secondary-hover: var(--vscode-button-secondaryHoverBackground);
+  --color-secondary-fg: var(--vscode-button-secondaryForeground);
+  --color-line-number: var(--vscode-editorLineNumber-foreground);
+  --color-row-hover: var(--vscode-list-hoverBackground);
+  --color-error-fg: var(--vscode-errorForeground);
+  --color-error-bg: var(--vscode-inputValidation-errorBackground);
+  --color-error-border: var(--vscode-inputValidation-errorBorder);
+  --color-badge-bg: var(--vscode-badge-background);
+  --color-badge-fg: var(--vscode-badge-foreground);
+  --color-focus: var(--vscode-focusBorder);
+
+  --font-ui: var(--vscode-font-family);
+  --font-mono: var(--vscode-editor-font-family);
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-editor-bg);
+    color: var(--color-editor-fg);
+    font-family: var(--font-ui);
+    font-size: var(--vscode-font-size, 13px);
+    -webkit-font-smoothing: antialiased;
+  }
+}

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+out/
+*.vsix
+
+# Test & coverage
+coverage/
+
+# Logs & temporary files
+*.log
+!tests/fixtures/*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode-test/
