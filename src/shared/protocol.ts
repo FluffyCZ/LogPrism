@@ -39,6 +39,12 @@ export type WebviewToHostMessage =
   | {
       readonly type: 'setTailMode';
       readonly enabled: boolean;
+    }
+  | {
+      readonly type: 'openSourceLink';
+      readonly filePath: string;
+      readonly line: number;
+      readonly column?: number;
     };
 
 /**
@@ -389,6 +395,15 @@ export function isWebviewToHostMessage(value: unknown): value is WebviewToHostMe
       return isFiniteNumber(value['entryIndex']);
     case 'setTailMode':
       return typeof value['enabled'] === 'boolean';
+    case 'openSourceLink':
+      return (
+        typeof value['filePath'] === 'string' &&
+        value['filePath'].trim().length > 0 &&
+        isFiniteNumber(value['line']) &&
+        value['line'] >= 1 &&
+        isOptionalFiniteNumber(value['column']) &&
+        (value['column'] === undefined || value['column'] >= 1)
+      );
     default:
       return false;
   }

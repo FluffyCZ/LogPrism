@@ -4,7 +4,7 @@
   --color-editor-bg: var(--vscode-editor-background);
   --color-editor-fg: var(--vscode-editor-foreground);
   --color-surface: var(--vscode-sideBar-background, var(--vscode-editorWidget-background));
-  --color-surface-elevated: var(--vscode-editorWidget-background);
+  --color-surface-elevated: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
   --color-border: var(--vscode-panel-border, var(--vscode-widget-border));
   --color-muted: var(--vscode-descriptionForeground);
   --color-accent: var(--vscode-button-background);
@@ -13,16 +13,69 @@
   --color-secondary: var(--vscode-button-secondaryBackground);
   --color-secondary-hover: var(--vscode-button-secondaryHoverBackground);
   --color-secondary-fg: var(--vscode-button-secondaryForeground);
+  --color-input-bg: var(--vscode-input-background);
+  --color-input-fg: var(--vscode-input-foreground);
+  --color-input-border: var(--vscode-input-border, var(--vscode-panel-border));
+  --color-input-placeholder: var(
+    --vscode-input-placeholderForeground,
+    var(--vscode-descriptionForeground)
+  );
   --color-line-number: var(--vscode-editorLineNumber-foreground);
   --color-row-hover: var(--vscode-list-hoverBackground);
-  --color-error-fg: var(--vscode-errorForeground);
+  --color-row-selected: var(
+    --vscode-editor-selectionBackground,
+    var(--vscode-list-inactiveSelectionBackground)
+  );
+  --color-error-fg: var(--vscode-editorError-foreground, var(--vscode-errorForeground));
   --color-error-bg: var(--vscode-inputValidation-errorBackground);
   --color-error-border: var(--vscode-inputValidation-errorBorder);
-  --color-warn-fg: var(--vscode-editorWarning-foreground);
-  --color-info-fg: var(--vscode-editorInfo-foreground);
+  --color-warn-fg: var(--vscode-editorWarning-foreground, var(--vscode-charts-yellow));
+  --color-info-fg: var(--vscode-editorInfo-foreground, var(--vscode-charts-blue));
   --color-badge-bg: var(--vscode-badge-background);
   --color-badge-fg: var(--vscode-badge-foreground);
   --color-focus: var(--vscode-focusBorder);
+  --color-link: var(--vscode-textLink-foreground);
+  --color-link-hover: var(--vscode-textLink-activeForeground, var(--vscode-textLink-foreground));
+
+  --color-level-fatal: var(
+    --vscode-charts-purple,
+    var(--vscode-editorError-foreground, var(--vscode-errorForeground))
+  );
+  --color-level-error: var(
+    --vscode-editorError-foreground,
+    var(--vscode-charts-red, var(--vscode-errorForeground))
+  );
+  --color-level-warn: var(--vscode-editorWarning-foreground, var(--vscode-charts-yellow));
+  --color-level-info: var(--vscode-editorInfo-foreground, var(--vscode-charts-blue));
+  --color-level-debug: var(
+    --vscode-charts-green,
+    var(--vscode-terminal-ansiCyan, var(--vscode-descriptionForeground))
+  );
+  --color-level-trace: var(--vscode-descriptionForeground);
+  --color-level-unknown: var(--vscode-disabledForeground, var(--vscode-descriptionForeground));
+
+  --color-live: var(
+    --vscode-charts-green,
+    var(--vscode-testing-iconPassed, var(--vscode-editorInfo-foreground))
+  );
+
+  --color-syntax-key: var(
+    --vscode-debugTokenExpression-name,
+    var(--vscode-symbolIcon-propertyForeground, var(--vscode-editor-foreground))
+  );
+  --color-syntax-string: var(
+    --vscode-debugTokenExpression-string,
+    var(--vscode-charts-orange, var(--vscode-editor-foreground))
+  );
+  --color-syntax-number: var(
+    --vscode-debugTokenExpression-number,
+    var(--vscode-charts-green, var(--vscode-editorInfo-foreground))
+  );
+  --color-syntax-boolean: var(
+    --vscode-debugTokenExpression-boolean,
+    var(--vscode-charts-blue, var(--vscode-editorInfo-foreground))
+  );
+  --color-syntax-null: var(--vscode-descriptionForeground);
 
   --font-ui: var(--vscode-font-family);
   --font-mono: var(--vscode-editor-font-family);
@@ -35,10 +88,86 @@
     height: 100%;
     margin: 0;
     padding: 0;
+    overflow: hidden;
     background-color: var(--color-editor-bg);
     color: var(--color-editor-fg);
     font-family: var(--font-ui);
     font-size: var(--vscode-font-size, 13px);
     -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--vscode-scrollbarSlider-background);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--vscode-scrollbarSlider-hoverBackground);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--vscode-scrollbarSlider-activeBackground);
+  }
+}
+
+.row-tint-fatal {
+  background-color: color-mix(in srgb, var(--color-level-fatal) 11%, transparent);
+}
+
+.row-tint-error {
+  background-color: color-mix(in srgb, var(--color-level-error) 8%, transparent);
+}
+
+.row-tint-warn {
+  background-color: color-mix(in srgb, var(--color-level-warn) 7%, transparent);
+}
+
+.row-selected {
+  background-color: color-mix(in srgb, var(--color-row-selected) 85%, transparent);
+  box-shadow: inset 2px 0 0 0 var(--color-focus);
+}
+
+.delta-slow {
+  color: var(--color-level-warn);
+  background-color: color-mix(in srgb, var(--color-level-warn) 12%, transparent);
+}
+
+.pill-active-toggle {
+  background-color: color-mix(in srgb, var(--color-focus) 18%, transparent);
+  border-color: var(--color-focus);
+  color: var(--color-editor-fg);
+}
+
+@keyframes live-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
+}
+
+.live-pulse {
+  animation: live-dot-pulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-pulse {
+    animation: none;
   }
 }

@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import {
@@ -9,6 +10,7 @@ import {
   type WorkerToHostMessage,
 } from '../shared/protocol';
 import { EngineWorkerBridge } from './bridge';
+import { resolveSourceLinkPath } from './sourceLinks';
 
 export class LogPrismDocument implements vscode.CustomDocument {
   public readonly uri: vscode.Uri;
@@ -38,6 +40,91 @@ function resolveWorkerScriptPath(extensionUri: vscode.Uri): string {
     }
   }
   return vscode.Uri.joinPath(extensionUri, 'dist', 'worker.js').fsPath;
+}
+
+function pickCodeTargetColumn(webviewPanel: vscode.WebviewPanel): vscode.ViewColumn {
+  const webviewColumn = webviewPanel.viewColumn;
+  for (const editor of vscode.window.visibleTextEditors) {
+    if (editor.viewColumn !== undefined && editor.viewColumn !== webviewColumn) {
+      return editor.viewColumn;
+    }
+  }
+  for (const group of vscode.window.tabGroups.all) {
+    if (group.viewColumn !== webviewColumn) {
+      return group.viewColumn;
+    }
+  }
+  return vscode.ViewColumn.Beside;
+}
+
+async function openSourceLocation(
+  documentUri: vscode.Uri,
+  webviewPanel: vscode.WebviewPanel,
+  filePath: string,
+  line: number,
+  column?: number,
+): Promise<void> {
+  const workspaceRoots = (vscode.workspace.workspaceFolders ?? []).map(
+    (folder) => folder.uri.fsPath,
+  );
+  const logFileDir = documentUri.scheme === 'file' ? path.dirname(documentUri.fsPath) : undefined;
+
+  const resolvedPath = await resolveSourceLinkPath(
+    {
+      filePath,
+      workspaceRoots,
+      ...(logFileDir !== undefined ? { logFileDir } : {}),
+    },
+    {
+      fileExists: async (candidate: string) => {
+        try {
+          await access(candidate);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      findWorkspaceFiles: async (globPattern: string, maxResults: number) => {
+        const uris = await vscode.workspace.findFiles(
+          globPattern,
+          '**/{node_modules,.git,dist,out}/**',
+          maxResults,
+        );
+        return uris.map((uri) => uri.fsPath);
+      },
+    },
+  );
+
+  if (resolvedPath === null) {
+    vscode.window.setStatusBarMessage(
+      `LogPrism: Could not locate "${filePath}" in the current workspace.`,
+      4500,
+    );
+    return;
+  }
+
+  try {
+    const targetUri = vscode.Uri.file(resolvedPath);
+    const textDocument = await vscode.workspace.openTextDocument(targetUri);
+    const targetColumn = pickCodeTargetColumn(webviewPanel);
+    const editor = await vscode.window.showTextDocument(textDocument, {
+      viewColumn: targetColumn,
+      preserveFocus: false,
+    });
+
+    const maxLineIndex = Math.max(0, textDocument.lineCount - 1);
+    const lineIndex = Math.min(Math.max(0, Math.floor(line) - 1), maxLineIndex);
+    const lineTextLength = textDocument.lineAt(lineIndex).text.length;
+    const charIndex =
+      column !== undefined ? Math.min(Math.max(0, Math.floor(column) - 1), lineTextLength) : 0;
+
+    const position = new vscode.Position(lineIndex, charIndex);
+    const range = new vscode.Range(position, position);
+    editor.selection = new vscode.Selection(position, position);
+    editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+  } catch {
+    vscode.window.setStatusBarMessage(`LogPrism: Failed to open "${resolvedPath}".`, 4500);
+  }
 }
 
 export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvider<LogPrismDocument> {
@@ -82,7 +169,7 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
     let bridge: EngineWorkerBridge | undefined;
     let latestOpenId: string | undefined;
     let latestFilterId: string | undefined;
-    let latestRowsId: string | undefined;
+    const activeRowRequestIds = new Set<string>();
     let latestDetailId: string | undefined;
     let latestTailId: string | undefined;
     let disposed = false;
@@ -98,10 +185,13 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
       if (requestId === undefined) {
         return true;
       }
+      if (activeRowRequestIds.has(requestId)) {
+        activeRowRequestIds.delete(requestId);
+        return true;
+      }
       return (
         requestId === latestOpenId ||
         requestId === latestFilterId ||
-        requestId === latestRowsId ||
         requestId === latestDetailId ||
         requestId === latestTailId
       );
@@ -142,9 +232,10 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
               });
               return;
             case 'rowsResult':
-              if (workerMessage.requestId !== latestRowsId) {
+              if (!activeRowRequestIds.has(workerMessage.requestId)) {
                 return;
               }
+              activeRowRequestIds.delete(workerMessage.requestId);
               postToWebview({
                 type: 'rowsResult',
                 startIndex: workerMessage.startIndex,
@@ -229,7 +320,7 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
       const requestId = randomUUID();
       latestOpenId = requestId;
       latestFilterId = undefined;
-      latestRowsId = undefined;
+      activeRowRequestIds.clear();
       latestDetailId = undefined;
       activeBridge.openFile(requestId, filePath);
     };
@@ -250,6 +341,7 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
           }
           const requestId = randomUUID();
           latestFilterId = requestId;
+          activeRowRequestIds.clear();
           activeBridge.applyFilter(requestId, message.query, message.bucketCount);
           return;
         }
@@ -259,7 +351,7 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
             return;
           }
           const requestId = randomUUID();
-          latestRowsId = requestId;
+          activeRowRequestIds.add(requestId);
           activeBridge.fetchRows(requestId, message.startIndex, message.count);
           return;
         }
@@ -281,6 +373,16 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
           const requestId = randomUUID();
           latestTailId = requestId;
           activeBridge.setTailMode(requestId, message.enabled);
+          return;
+        }
+        case 'openSourceLink': {
+          void openSourceLocation(
+            document.uri,
+            webviewPanel,
+            message.filePath,
+            message.line,
+            message.column,
+          );
           return;
         }
       }

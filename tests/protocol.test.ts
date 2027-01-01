@@ -92,9 +92,53 @@ describe('protocol runtime type guards', () => {
     expect(isWebviewToHostMessage({ type: 'fetchRows', startIndex: 0, count: 50 })).toBe(true);
     expect(isWebviewToHostMessage({ type: 'fetchRowDetail', entryIndex: 4 })).toBe(true);
     expect(isWebviewToHostMessage({ type: 'setTailMode', enabled: true })).toBe(true);
+    expect(
+      isWebviewToHostMessage({
+        type: 'openSourceLink',
+        filePath: 'src/app.ts',
+        line: 42,
+      }),
+    ).toBe(true);
+    expect(
+      isWebviewToHostMessage({
+        type: 'openSourceLink',
+        filePath: '/workspace/src/app.ts',
+        line: 42,
+        column: 7,
+      }),
+    ).toBe(true);
 
     expect(isWebviewToHostMessage({ type: 'unknown' })).toBe(false);
     expect(isWebviewToHostMessage({ type: 'fetchRows', startIndex: '0', count: 50 })).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: 'openSourceLink',
+        filePath: '   ',
+        line: 42,
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: 'openSourceLink',
+        filePath: 'src/app.ts',
+        line: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: 'openSourceLink',
+        filePath: 'src/app.ts',
+        line: 10,
+        column: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: 'openSourceLink',
+        filePath: 'src/app.ts',
+        line: '10',
+      }),
+    ).toBe(false);
     expect(
       isWebviewToHostMessage({
         type: 'applyFilter',
