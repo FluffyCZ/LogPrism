@@ -18,6 +18,8 @@
   --color-error-fg: var(--vscode-errorForeground);
   --color-error-bg: var(--vscode-inputValidation-errorBackground);
   --color-error-border: var(--vscode-inputValidation-errorBorder);
+  --color-warn-fg: var(--vscode-editorWarning-foreground);
+  --color-info-fg: var(--vscode-editorInfo-foreground);
   --color-badge-bg: var(--vscode-badge-background);
   --color-badge-fg: var(--vscode-badge-foreground);
   --color-focus: var(--vscode-focusBorder);

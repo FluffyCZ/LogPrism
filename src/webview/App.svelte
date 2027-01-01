@@ -1,8 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { isHostToWebviewMessage } from '../shared/protocol';
-  import type { FileStats, PreviewLine } from '../shared/types';
+  import {
+    createEmptyLevelCounts,
+    LOG_LEVELS,
+    type FileStats,
+    type LevelCounts,
+    type LogEntry,
+    type LogLevel,
+  } from '../shared/types';
   import { postToHost } from './vscodeApi';
+
+  const PREVIEW_ROW_COUNT = 50;
 
   type ViewPhase = 'connecting' | 'loading' | 'ready' | 'error';
 
@@ -10,8 +19,9 @@
   let loadingFileName = $state<string>('');
   let loadingFilePath = $state<string>('');
   let stats = $state.raw<FileStats | null>(null);
-  let previewLines = $state.raw<readonly PreviewLine[]>([]);
-  let previewTruncated = $state<boolean>(false);
+  let levelCounts = $state.raw<LevelCounts>(createEmptyLevelCounts());
+  let totalMatched = $state<number>(0);
+  let rows = $state.raw<readonly LogEntry[]>([]);
   let errorMessage = $state<string>('');
   let errorCode = $state<string | undefined>(undefined);
 
@@ -32,6 +42,10 @@
     return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
   });
 
+  const formattedEntryCount = $derived(
+    stats === null ? '—' : stats.totalEntries.toLocaleString('en-US'),
+  );
+
   const formattedLineCount = $derived(
     stats === null ? '—' : stats.totalLines.toLocaleString('en-US'),
   );
@@ -40,6 +54,33 @@
 
   const displayFileName = $derived(stats?.fileName ?? (loadingFileName || 'LogPrism'));
   const displayFilePath = $derived(stats?.filePath ?? loadingFilePath);
+
+  const activeLevelSummary = $derived.by(() => {
+    return LOG_LEVELS.map((level) => ({ level, count: levelCounts[level] })).filter(
+      (item) => item.count > 0,
+    );
+  });
+
+  function formatTimestamp(timestampMs: number | null): string {
+    if (timestampMs === null) {
+      return '—';
+    }
+    return new Date(timestampMs).toISOString().replace('T', ' ').replace('Z', '');
+  }
+
+  function levelColorClass(level: LogLevel): string {
+    switch (level) {
+      case 'fatal':
+      case 'error':
+        return 'text-error-fg';
+      case 'warn':
+        return 'text-warn-fg';
+      case 'info':
+        return 'text-info-fg';
+      default:
+        return 'text-muted';
+    }
+  }
 
   function handleWindowMessage(event: MessageEvent<unknown>): void {
     const message = event.data;
@@ -52,21 +93,44 @@
         phase = 'loading';
         loadingFileName = message.fileName;
         loadingFilePath = message.filePath;
+        rows = [];
         errorMessage = '';
         errorCode = undefined;
         return;
-      case 'fileLoaded':
+      case 'fileIndexed':
         phase = 'ready';
         stats = message.stats;
-        previewLines = message.previewLines;
-        previewTruncated = message.previewTruncated;
+        levelCounts = message.levelCounts;
+        totalMatched = message.totalMatched;
         errorMessage = '';
         errorCode = undefined;
+        if (message.totalMatched > 0) {
+          postToHost({ type: 'fetchRows', startIndex: 0, count: PREVIEW_ROW_COUNT });
+        } else {
+          rows = [];
+        }
+        return;
+      case 'rowsResult':
+        rows = message.rows;
+        return;
+      case 'fileUpdated':
+        stats = message.stats;
+        levelCounts = message.levelCounts;
+        totalMatched = message.totalMatched;
+        if (message.totalMatched > 0) {
+          postToHost({ type: 'fetchRows', startIndex: 0, count: PREVIEW_ROW_COUNT });
+        } else {
+          rows = [];
+        }
         return;
       case 'error':
         phase = 'error';
         errorMessage = message.message;
         errorCode = message.code;
+        return;
+      case 'filterResult':
+      case 'rowDetailResult':
+      case 'tailModeChanged':
         return;
     }
   }
@@ -98,7 +162,7 @@
         <span
           class="shrink-0 rounded bg-badge-bg px-1.5 py-0.5 text-[11px] font-medium text-badge-fg"
         >
-          Preview
+          Indexed
         </span>
       </div>
       {#if displayFilePath}
@@ -117,12 +181,17 @@
           </div>
           <div class="h-3.5 w-px bg-border" aria-hidden="true"></div>
           <div class="flex items-baseline gap-1.5">
+            <dt class="text-muted">Entries</dt>
+            <dd class="font-medium text-editor-fg">{formattedEntryCount}</dd>
+          </div>
+          <div class="h-3.5 w-px bg-border" aria-hidden="true"></div>
+          <div class="flex items-baseline gap-1.5">
             <dt class="text-muted">Lines</dt>
             <dd class="font-medium text-editor-fg">{formattedLineCount}</dd>
           </div>
           <div class="h-3.5 w-px bg-border" aria-hidden="true"></div>
           <div class="flex items-baseline gap-1.5">
-            <dt class="text-muted">Load time</dt>
+            <dt class="text-muted">Index time</dt>
             <dd class="font-medium text-editor-fg">{formattedLoadTime}</dd>
           </div>
         </dl>
@@ -148,12 +217,31 @@
     </div>
   </header>
 
+  {#if phase === 'ready' && activeLevelSummary.length > 0}
+    <div
+      class="flex flex-wrap items-center gap-2 border-b border-border bg-surface/60 px-4 py-1.5 text-xs tabular-nums"
+    >
+      {#each activeLevelSummary as item (item.level)}
+        <span
+          class="inline-flex items-center gap-1.5 rounded border border-border bg-editor-bg px-2 py-0.5"
+        >
+          <span
+            class={`font-mono text-[11px] font-semibold uppercase ${levelColorClass(item.level)}`}
+          >
+            {item.level}
+          </span>
+          <span class="text-editor-fg">{item.count.toLocaleString('en-US')}</span>
+        </span>
+      {/each}
+    </div>
+  {/if}
+
   <main class="min-h-0 flex-1 overflow-auto">
     {#if phase === 'connecting' || phase === 'loading'}
       <div class="flex h-full items-center justify-center px-6 text-sm text-muted">
         <span>
           {phase === 'loading' && loadingFileName
-            ? `Reading ${loadingFileName}...`
+            ? `Indexing ${loadingFileName}...`
             : 'Initializing LogPrism...'}
         </span>
       </div>
@@ -188,7 +276,7 @@
           </div>
         </section>
       </div>
-    {:else if previewLines.length === 0}
+    {:else if totalMatched === 0}
       <div class="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
         <p class="text-sm font-medium text-editor-fg">This file is empty.</p>
         <p class="text-xs text-muted">
@@ -198,16 +286,34 @@
     {:else}
       <div class="font-mono text-xs leading-5">
         <ol class="m-0 list-none p-0">
-          {#each previewLines as line (line.lineNumber)}
-            <li class="flex border-b border-border/40 hover:bg-row-hover">
+          {#each rows as row (row.entryIndex)}
+            <li class="flex items-baseline border-b border-border/40 hover:bg-row-hover">
               <span
                 class="w-14 shrink-0 select-none border-r border-border/60 bg-surface/50 px-2.5 py-0.5 text-right tabular-nums text-line-number"
               >
-                {line.lineNumber}
+                {row.lineNumber}
               </span>
-              <span class="min-w-0 flex-1 whitespace-pre px-3 py-0.5 text-editor-fg">
-                {line.text}
+              <span class="w-44 shrink-0 truncate px-2.5 py-0.5 text-muted tabular-nums">
+                {formatTimestamp(row.timestampMs)}
               </span>
+              <span
+                class={`w-16 shrink-0 px-1.5 py-0.5 text-[11px] font-semibold uppercase ${levelColorClass(row.level)}`}
+              >
+                {row.level}
+              </span>
+              <span class="min-w-0 flex-1 truncate px-2 py-0.5 text-editor-fg">
+                {#if row.logger}
+                  <span class="mr-1.5 text-muted">[{row.logger}]</span>
+                {/if}
+                {row.message}
+              </span>
+              {#if row.isMultiline}
+                <span
+                  class="mr-3 shrink-0 rounded bg-badge-bg px-1.5 py-0.5 text-[10px] font-medium text-badge-fg tabular-nums"
+                >
+                  +{row.lineCount - 1} lines
+                </span>
+              {/if}
             </li>
           {/each}
         </ol>
@@ -220,14 +326,13 @@
       class="flex items-center justify-between border-t border-border bg-surface px-4 py-1.5 text-xs text-muted tabular-nums"
     >
       <span>
-        {#if previewTruncated}
-          Showing first {previewLines.length} of {formattedLineCount} lines
+        {#if totalMatched > rows.length}
+          Showing first {rows.length} of {totalMatched.toLocaleString('en-US')} entries
         {:else}
-          Showing all {previewLines.length}
-          {previewLines.length === 1 ? 'line' : 'lines'}
+          Showing all {rows.length} {rows.length === 1 ? 'entry' : 'entries'}
         {/if}
       </span>
-      <span>Read-only preview</span>
+      <span>Engine preview</span>
     </footer>
   {/if}
 </div>

@@ -7,31 +7,95 @@ export const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', '
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+export const LOG_FORMATS = ['plaintext', 'json', 'logfmt'] as const;
+
+export type LogFormat = (typeof LOG_FORMATS)[number];
+
+export type LevelCounts = Readonly<Record<LogLevel, number>>;
+
+export type MutableLevelCounts = Record<LogLevel, number>;
+
+export const DEFAULT_HISTOGRAM_BUCKETS = 80;
+
+export function createEmptyLevelCounts(): MutableLevelCounts {
+  return {
+    trace: 0,
+    debug: 0,
+    info: 0,
+    warn: 0,
+    error: 0,
+    fatal: 0,
+    unknown: 0,
+  };
+}
+
+export interface SourceLink {
+  readonly filePath: string;
+  readonly line: number;
+  readonly column?: number;
+  readonly rawMatch: string;
+}
+
 export interface LogEntry {
+  readonly entryIndex: number;
   readonly lineNumber: number;
+  readonly lineCount: number;
   readonly byteOffset: number;
   readonly byteLength: number;
-  readonly timestamp: number | null;
+  readonly timestampMs: number | null;
+  readonly deltaMs: number | null;
   readonly level: LogLevel;
+  readonly format: LogFormat;
   readonly message: string;
+  readonly logger?: string;
+  readonly isMultiline: boolean;
+  readonly hasStructuredData: boolean;
+}
+
+export interface LogEntryDetail {
+  readonly entryIndex: number;
+  readonly lineNumber: number;
+  readonly lineCount: number;
+  readonly byteOffset: number;
+  readonly byteLength: number;
+  readonly timestampMs: number | null;
+  readonly level: LogLevel;
+  readonly format: LogFormat;
+  readonly message: string;
+  readonly logger?: string;
   readonly raw: string;
-  readonly fields?: Readonly<Record<string, unknown>>;
+  readonly fields: Readonly<Record<string, unknown>> | null;
+  readonly sourceLinks: readonly SourceLink[];
 }
 
 export interface HistogramBucket {
-  readonly startTime: number;
-  readonly endTime: number;
-  readonly totalCount: number;
-  readonly levelCounts: Readonly<Record<LogLevel, number>>;
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly total: number;
+  readonly counts: LevelCounts;
+}
+
+export interface TimeRange {
+  readonly startMs: number;
+  readonly endMs: number;
+}
+
+export interface SearchQuery {
+  readonly text: string;
+  readonly isRegex: boolean;
+  readonly caseSensitive: boolean;
+}
+
+export interface FieldFilter {
+  readonly key: string;
+  readonly value: string;
 }
 
 export interface FilterQuery {
-  readonly search: string;
-  readonly isRegex: boolean;
-  readonly caseSensitive: boolean;
-  readonly levels: readonly LogLevel[];
-  readonly startTime: number | null;
-  readonly endTime: number | null;
+  readonly levels?: readonly LogLevel[];
+  readonly timeRange?: TimeRange;
+  readonly search?: SearchQuery;
+  readonly fieldFilters?: readonly FieldFilter[];
 }
 
 export interface FileStats {
@@ -39,10 +103,9 @@ export interface FileStats {
   readonly fileName: string;
   readonly fileSizeBytes: number;
   readonly totalLines: number;
+  readonly totalEntries: number;
+  readonly indexedBytes: number;
   readonly loadTimeMs: number;
-}
-
-export interface PreviewLine {
-  readonly lineNumber: number;
-  readonly text: string;
+  readonly minTimestampMs: number | null;
+  readonly maxTimestampMs: number | null;
 }

@@ -1,0 +1,13 @@
+Service banner: LogPrism Demo Runner v2.0
+[2026-01-15 11:00:00,250] INFO [boot] Configuration loaded from ./config/default.yaml
+2026-01-15 11:00:01.500 WARN [http] Slow request payload={"route":"/api/v1/items","status":200,"latencyMs":1450}
+{"timestamp":"2026-01-15T11:00:02.000Z","level":"error","service":"auth","msg":"Token expired","code":"E_EXPIRED"}
+ts=2026-01-15T11:00:03.000Z level=debug service=cache msg="Evicted stale keys" evicted=19
+Jan 15 11:00:04 app-host-01 daemon[4201]: ERROR Connection reset by peer at /app/src/net/client.ts:77:5
+Standalone note without timestamp or severity
+ERROR Standalone error line without timestamp
+2026-01-15T11:00:06.100Z INFO [audit] Event dump: {
+  "event": "user.login",
+  "actor": "user_007"
+}
+2026-01-15T11:00:07.000Z INFO [shutdown] Runner exiting cleanly

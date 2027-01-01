@@ -1,0 +1,20 @@
+2026-01-15T10:00:00.000Z INFO  [runner] Starting batch job batch_id=b_200
+2026-01-15T10:00:01.200Z ERROR [runner] Unhandled exception in Python task
+Traceback (most recent call last):
+  File "src/worker/runner.py", line 42, in execute
+    result = process_batch(items)
+  File "src/worker/batch.py", line 108, in process_batch
+    return transform(item)
+ValueError: invalid batch size: -1
+2026-01-15T10:00:02.500Z ERROR [orders] Order processing failed for order_id=ord_901
+java.lang.RuntimeException: Failed to charge payment
+	at com.example.orders.OrderService.process(OrderService.java:84)
+	at com.example.orders.OrderController.create(OrderController.java:41)
+Caused by: java.net.SocketTimeoutException: Read timed out
+	at java.base/java.net.SocketInputStream.read(SocketInputStream.java:186)
+	... 14 more
+2026-01-15T10:00:03.800Z ERROR [api] Request handler threw unexpected error
+TypeError: Cannot read properties of undefined (reading 'id')
+    at getUserProfile (src/api/users.ts:42:10)
+    at async handleRequest (src/api/router.ts:118:19)
+2026-01-15T10:00:05.000Z INFO  [runner] Recovery checkpoint saved

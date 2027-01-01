@@ -1,0 +1,9 @@
+{"timestamp":"2026-01-15T08:00:00.100Z","level":"info","service":"gateway","msg":"HTTP server listening","port":8080,"env":"staging"}
+{"time":1768464001250,"level":20,"name":"pino-worker","msg":"Loaded routing table","routes":14}
+{"time":1768464002,"level":30,"name":"pino-worker","msg":"Accepted batch job","job":{"id":"job_101","items":25}}
+{"ts":"2026-01-15T08:00:03.500Z","lvl":"WARN","component":"cache","message":"Cache miss spike detected","hitRate":0.42}
+{"@timestamp":"2026-01-15T08:00:04.750Z","log":{"level":"error"},"logger":"billing","err":{"code":"E_TIMEOUT","message":"Upstream payment gateway timed out"},"user":{"id":"usr_42","tier":"pro"}}
+{"time":1768464006000,"level":60,"name":"pino-worker","msg":"Unrecoverable worker state","exitCode":1}
+{"date":"2026-01-15T08:00:07.000Z","severity":"TRACE","service":"tracer","message":"Span flushed","spanId":"sp_009"}
+{"broken_json": true, "missing_closing_brace"
+{"timestamp":"2026-01-15T08:00:08.250Z","level":"debug","service":"gateway","msg":"Health probe ok","status":200}

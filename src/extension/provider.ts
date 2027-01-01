@@ -80,7 +80,11 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
     }
 
     let bridge: EngineWorkerBridge | undefined;
-    let latestRequestId: string | undefined;
+    let latestOpenId: string | undefined;
+    let latestFilterId: string | undefined;
+    let latestRowsId: string | undefined;
+    let latestDetailId: string | undefined;
+    let latestTailId: string | undefined;
     let disposed = false;
 
     const postToWebview = (message: HostToWebviewMessage): void => {
@@ -90,6 +94,19 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
       void webviewPanel.webview.postMessage(message);
     };
 
+    const isKnownActiveRequest = (requestId: string | undefined): boolean => {
+      if (requestId === undefined) {
+        return true;
+      }
+      return (
+        requestId === latestOpenId ||
+        requestId === latestFilterId ||
+        requestId === latestRowsId ||
+        requestId === latestDetailId ||
+        requestId === latestTailId
+      );
+    };
+
     const ensureBridge = (): EngineWorkerBridge => {
       if (bridge !== undefined && bridge.isAlive()) {
         return bridge;
@@ -97,19 +114,77 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
       bridge?.dispose();
       bridge = new EngineWorkerBridge(workerScriptPath, {
         onMessage: (workerMessage: WorkerToHostMessage) => {
-          if (workerMessage.requestId !== latestRequestId) {
-            return;
-          }
           switch (workerMessage.type) {
-            case 'fileOpened':
+            case 'fileIndexed':
+              if (workerMessage.requestId !== latestOpenId) {
+                return;
+              }
               postToWebview({
-                type: 'fileLoaded',
+                type: 'fileIndexed',
                 stats: workerMessage.stats,
-                previewLines: workerMessage.previewLines,
-                previewTruncated: workerMessage.previewTruncated,
+                levelCounts: workerMessage.levelCounts,
+                histogram: workerMessage.histogram,
+                totalMatched: workerMessage.totalMatched,
+              });
+              return;
+            case 'filterResult':
+              if (workerMessage.requestId !== latestFilterId) {
+                return;
+              }
+              postToWebview({
+                type: 'filterResult',
+                totalMatched: workerMessage.totalMatched,
+                levelCounts: workerMessage.levelCounts,
+                histogram: workerMessage.histogram,
+                ...(workerMessage.regexError !== undefined
+                  ? { regexError: workerMessage.regexError }
+                  : {}),
+              });
+              return;
+            case 'rowsResult':
+              if (workerMessage.requestId !== latestRowsId) {
+                return;
+              }
+              postToWebview({
+                type: 'rowsResult',
+                startIndex: workerMessage.startIndex,
+                rows: workerMessage.rows,
+              });
+              return;
+            case 'rowDetailResult':
+              if (workerMessage.requestId !== latestDetailId) {
+                return;
+              }
+              postToWebview({
+                type: 'rowDetailResult',
+                detail: workerMessage.detail,
+              });
+              return;
+            case 'tailModeChanged':
+              if (workerMessage.requestId !== latestTailId) {
+                return;
+              }
+              postToWebview({
+                type: 'tailModeChanged',
+                enabled: workerMessage.enabled,
+              });
+              return;
+            case 'fileUpdated':
+              postToWebview({
+                type: 'fileUpdated',
+                stats: workerMessage.stats,
+                levelCounts: workerMessage.levelCounts,
+                filteredLevelCounts: workerMessage.filteredLevelCounts,
+                histogram: workerMessage.histogram,
+                totalMatched: workerMessage.totalMatched,
+                appendedEntries: workerMessage.appendedEntries,
+                reindexed: workerMessage.reindexed,
               });
               return;
             case 'error':
+              if (!isKnownActiveRequest(workerMessage.requestId)) {
+                return;
+              }
               postToWebview({
                 type: 'error',
                 message: workerMessage.message,
@@ -152,7 +227,10 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
       }
 
       const requestId = randomUUID();
-      latestRequestId = requestId;
+      latestOpenId = requestId;
+      latestFilterId = undefined;
+      latestRowsId = undefined;
+      latestDetailId = undefined;
       activeBridge.openFile(requestId, filePath);
     };
 
@@ -165,6 +243,46 @@ export class LogPrismEditorProvider implements vscode.CustomReadonlyEditorProvid
         case 'openRawText':
           void openUriAsRawText(document.uri);
           return;
+        case 'applyFilter': {
+          const activeBridge = ensureBridge();
+          if (!activeBridge.isAlive()) {
+            return;
+          }
+          const requestId = randomUUID();
+          latestFilterId = requestId;
+          activeBridge.applyFilter(requestId, message.query, message.bucketCount);
+          return;
+        }
+        case 'fetchRows': {
+          const activeBridge = ensureBridge();
+          if (!activeBridge.isAlive()) {
+            return;
+          }
+          const requestId = randomUUID();
+          latestRowsId = requestId;
+          activeBridge.fetchRows(requestId, message.startIndex, message.count);
+          return;
+        }
+        case 'fetchRowDetail': {
+          const activeBridge = ensureBridge();
+          if (!activeBridge.isAlive()) {
+            return;
+          }
+          const requestId = randomUUID();
+          latestDetailId = requestId;
+          activeBridge.fetchRowDetail(requestId, message.entryIndex);
+          return;
+        }
+        case 'setTailMode': {
+          const activeBridge = ensureBridge();
+          if (!activeBridge.isAlive()) {
+            return;
+          }
+          const requestId = randomUUID();
+          latestTailId = requestId;
+          activeBridge.setTailMode(requestId, message.enabled);
+          return;
+        }
       }
     };
 

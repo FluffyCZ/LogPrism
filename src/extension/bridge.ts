@@ -6,6 +6,7 @@ import {
   type HostToWorkerMessage,
   type WorkerToHostMessage,
 } from '../shared/protocol';
+import type { FilterQuery } from '../shared/types';
 
 export interface EngineWorkerCallbacks {
   readonly onMessage: (message: WorkerToHostMessage) => void;
@@ -96,12 +97,32 @@ export class EngineWorkerBridge implements vscode.Disposable {
     );
   }
 
-  public openFile(requestId: string, filePath: string, previewLineLimit?: number): void {
+  public openFile(requestId: string, filePath: string, bucketCount?: number): void {
     const payload: HostToWorkerMessage =
-      previewLineLimit !== undefined
-        ? { type: 'openFile', requestId, filePath, previewLineLimit }
+      bucketCount !== undefined
+        ? { type: 'openFile', requestId, filePath, bucketCount }
         : { type: 'openFile', requestId, filePath };
     this.postMessage(payload);
+  }
+
+  public applyFilter(requestId: string, query: FilterQuery, bucketCount?: number): void {
+    const payload: HostToWorkerMessage =
+      bucketCount !== undefined
+        ? { type: 'applyFilter', requestId, query, bucketCount }
+        : { type: 'applyFilter', requestId, query };
+    this.postMessage(payload);
+  }
+
+  public fetchRows(requestId: string, startIndex: number, count: number): void {
+    this.postMessage({ type: 'fetchRows', requestId, startIndex, count });
+  }
+
+  public fetchRowDetail(requestId: string, entryIndex: number): void {
+    this.postMessage({ type: 'fetchRowDetail', requestId, entryIndex });
+  }
+
+  public setTailMode(requestId: string, enabled: boolean): void {
+    this.postMessage({ type: 'setTailMode', requestId, enabled });
   }
 
   public postMessage(message: HostToWorkerMessage): void {

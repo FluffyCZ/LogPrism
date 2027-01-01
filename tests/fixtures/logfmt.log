@@ -1,0 +1,6 @@
+ts=2026-01-15T09:00:00.000Z level=info service=ingest msg="Pipeline initialized" workers=4
+ts=2026-01-15T09:00:01.125Z level=debug service=ingest msg="Opening partition \"part-01\"" partition=1
+ts=2026-01-15T09:00:02.500Z level=warn service=ingest msg="Backpressure threshold reached" queue_depth=812
+ts=2026-01-15T09:00:03.900Z level=error service=storage caller=src/storage/writer.go:142 msg="Disk flush failed" err="no space left" retries=3
+time=1768467605 level=fatal service=storage msg="Shutting down writer loop" code=ENOSPC
+lvl=trace component=metrics msg="Exported gauges" count=64

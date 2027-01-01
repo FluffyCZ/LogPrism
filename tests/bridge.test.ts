@@ -69,17 +69,22 @@ describe('EngineWorkerBridge', () => {
           "parentPort.on('message', (msg) => {",
           "  if (msg.type === 'openFile') {",
           '    parentPort.postMessage({',
-          "      type: 'fileOpened',",
+          "      type: 'fileIndexed',",
           '      requestId: msg.requestId,',
           '      stats: {',
           '        filePath: msg.filePath,',
-          "        fileName: 'sample.log',",
+          '        fileName: JSON.stringify(process.execArgv),',
           '        fileSizeBytes: 12,',
           '        totalLines: 1,',
+          '        totalEntries: 1,',
+          '        indexedBytes: 12,',
           '        loadTimeMs: 0.5,',
+          '        minTimestampMs: null,',
+          '        maxTimestampMs: null,',
           '      },',
-          '      previewLines: [{ lineNumber: 1, text: JSON.stringify(process.execArgv) }],',
-          '      previewTruncated: false,',
+          '      levelCounts: { trace: 0, debug: 0, info: 1, warn: 0, error: 0, fatal: 0, unknown: 0 },',
+          '      histogram: [],',
+          '      totalMatched: 1,',
           '    });',
           "  } else if (msg.type === 'dispose') {",
           '    parentPort.close();',
@@ -103,10 +108,10 @@ describe('EngineWorkerBridge', () => {
         bridge.openFile('req-1', 'C:\\logs\\sample.log');
       });
 
-      expect(response.type).toBe('fileOpened');
-      if (response.type === 'fileOpened') {
+      expect(response.type).toBe('fileIndexed');
+      if (response.type === 'fileIndexed') {
         expect(response.requestId).toBe('req-1');
-        expect(response.previewLines[0]?.text).toBe('[]');
+        expect(response.stats.fileName).toBe('[]');
       }
     } finally {
       await rm(tempDir, { recursive: true, force: true });
